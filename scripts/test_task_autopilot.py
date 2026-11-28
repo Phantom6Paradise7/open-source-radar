@@ -87,6 +87,19 @@ class TaskAutopilotTests(unittest.TestCase):
         self.assertIn("`guide/bn/glossary.md`", body)
         self.assertIn("/claim", body)
 
+    def test_body_for_chapter_five_mentions_previous_chapter_and_guide_readme(self):
+        body = ap.body_for("vi", "05-first-pull-request.md", "Vietnamese")
+        self.assertIn("`guide/vi/04-find-an-issue.md`", body)
+        self.assertIn("`guide/README.md`", body)
+        self.assertIn("next", body.lower())
+
+    def test_body_skips_next_link_for_chapter_one_glossary_and_faq(self):
+        for page in ("01-why-contribute.md", "glossary.md", "faq.md"):
+            with self.subTest(page=page):
+                body = ap.body_for("bn", page, "Bengali")
+                self.assertIn("`guide/README.md`", body)
+                self.assertNotIn("next", body.lower())
+
 
 if __name__ == "__main__":
     unittest.main()
