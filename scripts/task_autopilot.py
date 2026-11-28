@@ -89,7 +89,9 @@ def body_for(folder: str, page: str, language: str, root: Path = ROOT) -> str:
         f"- Add the page to the table in `guide/{folder}/README.md`",
         "- Update the chapter list in `guide/README.md`",
     ]
-    if prev := previous_chapter(page, root):
+    prev = previous_chapter(page, root)
+    # Only when that chapter is already translated; otherwise the "next" link lives in the English file.
+    if prev and (root / "guide" / folder / prev).exists():
         steps.append(f'- Point the "next" link at the end of `guide/{folder}/{prev}` at `{page}`')
     steps.append(
         f"- Natural {language} is better than word-for-word. Technical words people actually say in English "
