@@ -15,6 +15,7 @@ from types import MappingProxyType
 from typing import ClassVar
 from unittest.mock import call, patch
 from urllib.error import HTTPError, URLError
+from urllib.parse import unquote
 
 import radar
 
@@ -2908,7 +2909,8 @@ def _markdown_heading_slugs(path: Path) -> set[str]:
             continue
         if in_fence:
             continue
-        match = re.match(r"^#{1,6}\s+(.*?)\s*#*$", line)
+        # A closing "#" run only counts when space-separated, so "## C#" keeps its "#".
+        match = re.match(r"^#{1,6}\s+(.*?)(?:\s+#+)?\s*$", line)
         if not match:
             continue
         base = _github_heading_slug(match.group(1))
@@ -2926,6 +2928,12 @@ class GuideAnchorLinkTests(unittest.TestCase):
         self.assertEqual(_github_heading_slug("Claiming an issue?"), "claiming-an-issue")
         self.assertEqual(_github_heading_slug("هل يعمل عليها أحد بالفعل؟"), "هل-يعمل-عليها-أحد-بالفعل")
         self.assertEqual(_github_heading_slug("क्या आप इसे पूरा कर सकते हैं?"), "क्या-आप-इसे-पूरा-कर-सकते-हैं")
+
+    def test_heading_slugs_keep_trailing_hash_and_number_duplicates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "page.md"
+            page.write_text("## C#\n\n## Setup ##\n\n## Setup\n\n```\n## Not a heading\n```\n", encoding="utf-8")
+            self.assertEqual(_markdown_heading_slugs(page), {"c", "setup", "setup-1"})
 
     def test_guide_anchor_links_match_target_headings(self):
         guide_dir = Path(__file__).resolve().parent.parent / "guide"
@@ -2951,7 +2959,7 @@ class GuideAnchorLinkTests(unittest.TestCase):
                     if dest not in heading_cache:
                         heading_cache[dest] = _markdown_heading_slugs(dest)
                     self.assertIn(
-                        fragment,
+                        unquote(fragment),
                         heading_cache[dest],
                         f"#{fragment} not found in {dest.name}",
                     )
